@@ -65,6 +65,15 @@ picture; Shift+`[` / `]` jumps a whole category. The tab decides what steps: Ima
 Prepare on the open source, Combine steps the base, every other tab steps Finish (adding a
 layer if Finish is empty). A run of steps undoes in one go.
 
+**Poster** (switch at the top left) is a separate, lightweight layout tool for
+stills and collage: drop or paste images, add text and shapes, then move, scale,
+rotate, blend and adjust each layer. Pictures can be cut out (erase and restore
+brushes, colour key, crop), given torn, scissor or deckle edges with a paper rim,
+a sticker outline, clipped inside another layer, and take any FX Lab treatment or
+effect. Marks layers take pencil, charcoal, marker, spray, ink and stipple brushes.
+It exports PNG or JPEG at up to 3× and saves `.fxposter.json` files that carry
+their images.
+
 Each frame is built the same way:
 
 ```

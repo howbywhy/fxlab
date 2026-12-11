@@ -21,6 +21,8 @@ async function importAssets(files){
 
 function useAssetAsSource(k, id){
   const a = Assets.get(id), c = Assets.sourceImage(id); if (!c) return;
+  /* raster PNGs with transparency become cut-outs; SVGs stay whole-frame artwork */
+  if (!c.vecId && c.fxAlpha === undefined) c.fxAlpha = App.hasAlpha(c);
   History.record('source', () => {
     Engine.setMedia(k, c, c.width, c.height, false);
     App.mediaInfo[k] = { name:a.name, thumb:a.thumb, alpha:true };

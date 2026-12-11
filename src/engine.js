@@ -66,6 +66,21 @@ void main(){
   outColor = vec4(c.rgb + backdrop(vUv) * (1. - c.a), 1.); /* premultiplied: transparent images sit on the backdrop */
 }`);
 
+  /* Cut-out composite. uPrev and uAux hold the base rendered over black and over white;
+     the difference between them is the base's coverage (1 where an image covers the frame,
+     0 where only the backdrop shows). The finished frame is then laid over the backdrop
+     through that coverage, so Finish layers stay inside a transparent image's shape. */
+  const cutP = link(`${GLSL.PRELUDE}
+uniform float uStraight;
+void main(){
+  vec2 st = (vUv - uTile.xy) / uTile.zw;  /* the three inputs are tile-sized in print renders */
+  vec3 d = texture(uPrev, st).rgb, l = texture(uAux, st).rgb;
+  float a = clamp(1. - max(max(l.r - d.r, l.g - d.g), l.b - d.b), 0., 1.);
+  vec3 c = texture(uInput, st).rgb;
+  if (uStraight > .5) outColor = vec4(a > .002 ? clamp(c / a, 0., 1.) : vec3(0.), a);
+  else outColor = vec4(mix(backdrop(vUv), c, a), 1.);
+}`);
+
   function texParams(mip){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -94,7 +109,8 @@ void main(){
   let pool = [], fit = { A:null, B:null };
   /* Shared A/B lane scratches, sized to fit (whole-frame, including print).
      fit.A/B stay the bind target for uA/uB. Empty process never touches these. */
-  let lane = [null, null], srcKey = null;
+  let lane = [null, null], srcKey = null, cutT = null;
+  const freeCut = () => { if (cutT) cutT.forEach(freeTarget); cutT = null; };
   const c2d = document.createElement('canvas'), ctx2d = c2d.getContext('2d');
   const snap = document.createElement('canvas'), snapCtx = snap.getContext('2d');
   const srcCache = { A:{ c:document.createElement('canvas'), f:-1 }, B:{ c:document.createElement('canvas'), f:-1 } };
@@ -112,6 +128,7 @@ void main(){
     E.rw = Math.max(2, Math.round(W * q)); E.rh = Math.max(2, Math.round(H * q));
     canvas.width = E.rw; canvas.height = E.rh;
     pool.forEach(freeTarget); freeTarget(fit.A); freeTarget(fit.B); lane.forEach(freeTarget);
+    freeCut();
     pool = [makeTarget(E.rw, E.rh), makeTarget(E.rw, E.rh)];
     fit = { A:makeTarget(E.rw, E.rh), B:makeTarget(E.rw, E.rh) };
     lane = [null, null]; srcKey = null;
@@ -286,9 +303,10 @@ void main(){
     return out;
   }
 
-  function laneList(src){
+  function laneList(src, geomOnly){
     return (src && src.process || []).filter(inst => {
       if (!inst.on) return false;
+      if (geomOnly && inst.id !== 'fx-reframe') return false;
       const m = FX.byId[inst.id];
       return m && FX.laneEligible(m);
     });
@@ -301,8 +319,8 @@ void main(){
   }
   /* Ping-pong a source process list, then copy the result back onto fit[k].
      First pass reads fit[k] and writes a scratch — never the fit itself. */
-  function processLane(k, src, g){
-    const list = laneList(src);
+  function processLane(k, src, g, geomOnly){
+    const list = laneList(src, geomOnly);
     if (!list.length) return;
     ensureLane();
     const dest = fit[k];
@@ -315,11 +333,11 @@ void main(){
       gl.useProgram(copyP.prog); bindUnits(cur.tex, null, null); draw(dest);
     }
   }
-  function processLanes(state, g){
+  function processLanes(state, g, geomOnly){
     const saved = E.tile;
     E.tile = [0, 0, 1, 1];
-    processLane('A', state.sources.A, g);
-    processLane('B', state.sources.B, g);
+    processLane('A', state.sources.A, g, geomOnly);
+    processLane('B', state.sources.B, g, geomOnly);
     E.tile = saved;
   }
 
@@ -343,6 +361,32 @@ void main(){
     }
   }
 
+  /* A raster source with real transparency is tagged fxAlpha when it is loaded (see App.hasAlpha).
+     Cut-outs need one, the project switch on, and a base that isn't a feedback loop
+     (the base runs three times a frame here, which would step a loop three times). */
+  E.cutActive = state => {
+    if (state.cutout !== true) return false;
+    const b = state.base && FX.byId[state.base.id];
+    if (b && b.feedback) return false;
+    return ['A', 'B'].some(k => media[k].el && media[k].el.fxAlpha && !media[k].video);
+  };
+  E.cutStraight = false;
+
+  function fitAndBase(state, g, need, target, matte){
+    /* matte passes skip tonal Prepare layers (they would recolour the backdrop and hide the
+       difference) but keep Reframe, which moves the image and so moves its shape */
+    const lanes = !need ? 0 : matte ? laneList(state.sources.A, true).length + laneList(state.sources.B, true).length : need;
+    if (matte || !E.tiled || !lanes || srcKey !== g.t){
+      drawFit('A', state.sources.A, state.bg); drawFit('B', state.sources.B, state.bg);
+      if (lanes) processLanes(state, g, matte);
+      srcKey = E.tiled && lanes && !matte ? g.t : null;
+    }
+    /* 2D modules cache the fitted sources per frame; each pass has its own */
+    srcCache.A.f = srcCache.B.f = -1; for (const k in sampleCache) delete sampleCache[k];
+    return run(state.base, null, target, g);
+  }
+  function copyTo(src, dest){ if (src === dest) return; gl.useProgram(copyP.prog); bindUnits(src.tex, null, null); draw(dest); }
+
   /* render one frame of the project at time t */
   E.frame = (state, t, g) => {
     E.frameId++;
@@ -353,20 +397,32 @@ void main(){
     const prepOn = typeof App === 'undefined' || !App.stageOn || App.stageOn.prepare !== false;
     const finOn = typeof App === 'undefined' || !App.stageOn || App.stageOn.finish !== false;
     const need = prepOn ? laneList(state.sources.A).length + laneList(state.sources.B).length : 0;
+    const cut = E.cutActive(state);
+    if (cut){
+      const w = pool[0].w, h = pool[0].h;
+      if (!cutT || cutT[0].w !== w || cutT[0].h !== h){ freeCut(); cutT = [makeTarget(w, h), makeTarget(w, h), makeTarget(w, h)]; }
+      const back = E.backColor, check = E.backCheck;
+      E.backCheck = false;
+      E.backColor = [0, 0, 0]; copyTo(fitAndBase(state, g, need, pool[0], true), cutT[0]);
+      E.backColor = [1, 1, 1]; copyTo(fitAndBase(state, g, need, pool[0], true), cutT[1]);
+      E.backColor = E.cutStraight ? [0, 0, 0] : back; E.backCheck = E.cutStraight ? false : check;
+      srcKey = null;
+    }
     /* Empty lists: same drawFit path as before. Non-empty print tiles reuse
        the whole-frame prep for this t so lanes are not themselves tiled. */
-    if (!E.tiled || !need || srcKey !== g.t){
-      drawFit('A', state.sources.A, state.bg); drawFit('B', state.sources.B, state.bg);
-      if (need) processLanes(state, g);
-      if (E.tiled && need) srcKey = g.t;
-    }
-    let cur = run(state.base, null, pool[0], g);
+    let cur = fitAndBase(state, g, need, pool[0], false);
     if (finOn){
       for (const inst of state.stack){
         if (!inst.on) continue;
         const tgt = cur === pool[0] ? pool[1] : pool[0];
         cur = run(inst, cur, tgt, g);
       }
+    }
+    if (cut){
+      gl.useProgram(cutP.prog); setGlobals(cutP, g);
+      gl.uniform1f(cutP.u('uStraight'), E.cutStraight ? 1 : 0);
+      bindUnits(cur.tex, cutT[0].tex, cutT[1].tex);
+      draw(cutT[2]); cur = cutT[2];
     }
     if (E.post) cur = E.post(cur) || cur;
     if (!E.tiled) present(cur);
@@ -379,6 +435,7 @@ void main(){
   E.enterTiles = (fullW, fullH, tileSize) => {
     E.rw = E.rh = tileSize; canvas.width = canvas.height = tileSize;
     pool.forEach(freeTarget); freeTarget(fit.A); freeTarget(fit.B); lane.forEach(freeTarget);
+    freeCut();
     pool = [makeTarget(tileSize, tileSize), makeTarget(tileSize, tileSize)];
     /* sources stay whole-frame (capped) so effects can sample them anywhere */
     const cap = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 ? 4096 : 2048, fs = Math.min(1, cap / Math.max(fullW, fullH));

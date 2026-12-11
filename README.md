@@ -98,6 +98,9 @@ sources A/B  →  optional Prepare A/B  →  base / combine  →  stack / finish
   to Prepare. Unchecked stages stay as they are. Scope is a UI preference,
   not project content. Undo / Redo (⌘Z / Ctrl+Z) covers composition edits
   as one snapshot each; slider drags coalesce; history is session-only.
+- **Transparent images**: a PNG with transparency is a cut-out. Its shape is
+  carried through Combine, Finish layers stay inside it (switch in Finish), and
+  a transparent PNG export keeps it exactly.
 - **Data**: one table at a time (`src/data.js`), loaded from a sample, a file,
   pasted text or an address. Any range control can be linked to a column
   (`inst.bind`), and the Data visuals (`dv-*`) draw the table directly. Rows are

@@ -108,6 +108,17 @@ never writes to the motion project.
 - Chrome stays colour-neutral so the picture is judged correctly; the accent marks
   interaction, orange marks data links.
 
+### Transparent images (cut-outs)
+
+A raster source with real transparency (a cut-out PNG) is tagged `fxAlpha` when it loads
+(`App.hasAlpha`). With the project switch `state.cutout` on (the default; the switch shows in
+Finish only when a source has transparency), `Engine.frame` renders the base twice more, over
+black and over white, and takes the difference as the base's coverage. The finished frame is
+laid over the backdrop through it, so Finish layers stay inside the image's shape, and a
+transparent PNG export takes its alpha straight from it. Matte passes skip tonal Prepare layers
+but keep `fx-reframe`; Finish layers that move the picture don't move the shape (the UI says
+so). Feedback bases and SVG sources are left out. `tests/cutout.py` covers it.
+
 ### Reference boards (Are.na)
 
 `src/arena.js` loads one public channel the person names, on request, through Are.na's
@@ -155,7 +166,7 @@ After Library search or `search:` metadata changes: `tests/search.py`.
 After Data changes: `tests/data.py` (add `--live` to fetch every curated public
 source from a `file://` page; it needs a network and is not part of `run_all`).
 After UI changes: `tests/workspaces.py`, and look at the tabs at 1280×800.
-After Language or tool changes: `tests/language.py`. After Poster changes: `tests/poster.py`. After adding a module: regenerate thumbnails (see below).
+After Language or tool changes: `tests/language.py`. After Poster changes: `tests/poster.py`. After transparency or engine changes: `tests/cutout.py`. After adding a module: regenerate thumbnails (see below).
 **Look at the output** with `tests/sheet.py` before saying it works — most bugs
 here are visual, not thrown errors. Goldens in `tests/goldens/` are regenerated
 with `tests/compositions.py --write`; look at them before committing them.

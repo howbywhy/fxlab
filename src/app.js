@@ -44,7 +44,7 @@ const state = {
   sizeId:'ig-portrait', W:1080, H:1350, quality:.5, bg:'#000000',
   duration:4, fps:30, loopMode:'pingpong', easing:'Ease in-out cubic', hold:.15,
   sources:{ A:{ fit:0, zoom:1, x:0, y:0, process:[] }, B:{ fit:0, zoom:1, x:0, y:0, process:[] } },
-  base:null, stack:[], print:null, transparent:false, name:'',
+  base:null, stack:[], print:null, transparent:false, cutout:true, name:'',
 };
 const App = {
   t:0, playing:true, dirty:true, exporting:false, cancel:false, mediaInfo:{ A:null, B:null },
@@ -294,14 +294,37 @@ function loadFile(k, file){
       const max = Math.min(8192, Engine.gl ? Engine.gl.getParameter(Engine.gl.MAX_TEXTURE_SIZE) : 4096);
       if (Math.max(w, h) > max){ const s = max / Math.max(w, h); const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); src = c; w = c.width; h = c.height; }
       History.record('source', () => {
+        src.fxAlpha = App.hasAlpha(src);
         Engine.setMedia(k, src, w, h, false);
-        App.mediaInfo[k] = { name:file.name, thumb:url }; renderSlots(); markDirty();
+        App.mediaInfo[k] = { name:file.name, thumb:url, alpha:src.fxAlpha }; renderSlots(); markDirty();
       });
-      toast(`${k}: ${file.name} (${img.naturalWidth}×${img.naturalHeight})`);
+      toast(`${k}: ${file.name} (${img.naturalWidth}×${img.naturalHeight}${src.fxAlpha ? ', transparent' : ''})`);
     };
     img.onerror = () => toast(`Could not read ${file.name}. Use JPG, PNG, WebP or GIF.`, true);
     img.src = url;
   } else toast(`${file.name} isn't an image or video.`, true);
+}
+/* True when an image has pixels that aren't fully opaque. Read at up to 512 px, which
+   still catches a cut-out's background; a few stray translucent pixels don't count. */
+App.hasAlpha = img => {
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height; if (!w || !h) return false;
+  const s = Math.min(1, 512 / Math.max(w, h)), cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(img, 0, 0, cw, ch);
+  let d; try { d = x.getImageData(0, 0, cw, ch).data; } catch { return false; }
+  let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) n++;
+  return n > (cw * ch) * .001;
+};
+/* The Finish switch for cut-outs only shows when a source has transparency to use */
+function syncCutRow(){
+  const row = $('#cutRow'); if (!row) return;
+  const ks = ['A', 'B'].filter(k => Engine.media && Engine.media[k].el && Engine.media[k].el.fxAlpha && !Engine.media[k].video);
+  row.hidden = !ks.length;
+  $('#cutOn').checked = state.cutout !== false;
+  const b = state.base && FX.byId[state.base.id];
+  $('#cutHint').textContent = !ks.length ? '' : b && b.feedback
+    ? `${ks.join(' and ')} ${ks.length > 1 ? 'have' : 'has'} transparency, but ${b.name} builds on its own last frame, so cut-outs are off while it is the Combine layer.`
+    : `${ks.join(' and ')} ${ks.length > 1 ? 'have' : 'has'} transparency. Move or crop it with Reframe in Prepare: Finish layers that move the picture don't move its shape.`;
 }
 function setPlaceholder(k){
   const c = placeholder(k); Engine.setMedia(k, c, c.width, c.height, false);
@@ -900,6 +923,7 @@ function renderBase(){
 
 let dragUid = null;
 function renderStack(){
+  syncCutRow();
   const sec = $('#secStack'); sec.innerHTML = '';
   if (!state.stack.length){
     const box = el('div', 'empty-cta'); box.append(el('b', null, 'Nothing here yet'), 'Add a layer to grade, print or texture the frame. Try Film grain, Halftone or Levels & curves.');
@@ -945,6 +969,7 @@ function renderStack(){
 
 /* ---------- sources ---------- */
 function renderSlots(){
+  syncCutRow();
   const wrap = $('#slots'); wrap.innerHTML = '';
   ['A', 'B'].forEach(k => {
     const info = App.mediaInfo[k] || {}; const s = state.sources[k];
@@ -1181,7 +1206,7 @@ function projectFromState(forHistory){
   };
   return { app:'fxlab', version:1, name:projectName(), size:{ id:state.sizeId, w:state.W, h:state.H }, bg:state.bg,
     timeline:{ duration:state.duration, fps:state.fps, loopMode:state.loopMode, easing:state.easing, hold:state.hold },
-    sources:{ A:src('A'), B:src('B') }, base:clean(state.base), stack:state.stack.map(clean), print:state.print, transparent:state.transparent,
+    sources:{ A:src('A'), B:src('B') }, base:clean(state.base), stack:state.stack.map(clean), print:state.print, transparent:state.transparent, cutout:state.cutout,
     ...(state.language ? { language:{ ...state.language } } : {}),
     ...(forHistory ? {} : { data:Data.toProject() }) };
 }
@@ -1232,6 +1257,7 @@ function restoreProject(d, missing){
   state.name = !loadedName || loadedName === 'Untitled' ? '' : loadedName;
   state.print = d.print ? Object.assign(Print.defaults(), d.print) : null;
   state.transparent = !!d.transparent;
+  state.cutout = d.cutout !== false;
   if (d.data !== undefined) Data.fromProject(d.data);
   state.language = d.language ? { name:'', rule:'', ...d.language } : null;
   if (state.print){ const dp = Print.docPx(state.print); state.W = dp.W; state.H = dp.H; state.sizeId = state.print.preset; }
@@ -1249,6 +1275,7 @@ function restoreProject(d, missing){
   for (const k of ['A', 'B']) if (state.sources[k].asset && Assets.get(state.sources[k].asset)) useAssetAsSource(k, state.sources[k].asset);
   state.stack = (d.stack || []).map(o => hydrateInst(o, missing)).filter(Boolean);
   $('#bgColor').value = state.bg;
+  syncCutRow();
   $('#clearBg').checked = state.transparent; $('#bgColor').disabled = state.transparent; $('#stageBox').classList.toggle('clear', state.transparent);
   App.syncTop(); App.syncTimeline(); applySize(); Print.syncPreview(); renderBase(); renderStack(); renderSlots(); renderLibrary();
   syncProjectName();
@@ -1376,6 +1403,17 @@ const canvasBlob = (type = 'image/png', q) => new Promise((res, rej) => Engine.c
 const alphaCanvas = document.createElement('canvas');
 function renderAlphaFrame(t){
   const gl = Engine.gl, w = Engine.rw, h = Engine.rh;
+  /* With cut-outs the image's own alpha is the answer: one render, read straight */
+  if (Engine.cutActive(state)){
+    Engine.backCheck = false; Engine.cutStraight = true;
+    try { renderAt(t); } finally { Engine.cutStraight = false; }
+    const px = Engine.read(Engine.last, new Uint8Array(w * h * 4));
+    alphaCanvas.width = w; alphaCanvas.height = h;
+    const ctx = alphaCanvas.getContext('2d'), img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+    ctx.putImageData(img, 0, 0);
+    return alphaCanvas;
+  }
   Engine.backCheck = false;
   Engine.backOverride = [0, 0, 0]; renderAt(t);
   const dark = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, dark);
@@ -1696,6 +1734,7 @@ function boot(){
   state.stack = [];
   initTopBar(); initTimeline(); initDrop();
   $('#clearBg').checked = state.transparent;
+  $('#cutOn').onchange = e => History.record('cutout', () => { state.cutout = e.target.checked; markDirty(); });
   $('#clearBg').onchange = e => History.record('bg', () => { state.transparent = e.target.checked; $('#stageBox').classList.toggle('clear', state.transparent); $('#bgColor').disabled = state.transparent; markDirty(); });
   $('#bgColor').value = state.bg;
   $('#bgColor').oninput = e => { History.begin('bg'); state.bg = e.target.value; document.querySelectorAll('.slot .thumb.alpha').forEach(t => t.style.setProperty('--bgc', state.bg)); markDirty(); };
@@ -1725,7 +1764,7 @@ function boot(){
   };
   requestAnimationFrame(tick);
   Poster.init();
-  window.fxlab = { Poster, setLibTarget, renderLibrary, FX, Engine, Assets, Data, Language, Arena, renderArena, renderLanguage, exportBoard, Identity, showWorkspace, updateBadges, toggleBindPopover, Print, PRINT_SIZES, setPrintPreset, applyLook, lookFromState, projectFromState, exportBatch, searchLibrary, state, App, History, renderAt, makeInst, loadProject, restoreProject, randomise, setRandScope, projectName, slugName, setProjectName, saveProject, saveProjectAs, fileStem, replaceInst, clearFileDrag, refresh:() => { renderLibrary(); renderBase(); renderStack(); renderSlots(); markDirty(); } };
+  window.fxlab = { Poster, loadFile, frameBlob, setLibTarget, renderLibrary, FX, Engine, Assets, Data, Language, Arena, renderArena, renderLanguage, exportBoard, Identity, showWorkspace, updateBadges, toggleBindPopover, Print, PRINT_SIZES, setPrintPreset, applyLook, lookFromState, projectFromState, exportBatch, searchLibrary, state, App, History, renderAt, makeInst, loadProject, restoreProject, randomise, setRandScope, projectName, slugName, setProjectName, saveProject, saveProjectAs, fileStem, replaceInst, clearFileDrag, refresh:() => { renderLibrary(); renderBase(); renderStack(); renderSlots(); markDirty(); } };
   initAssetsUI(); initSystemUI(); initWorkspaces(); initDataUI(); renderArena(); initLanguageUI();
 }
 

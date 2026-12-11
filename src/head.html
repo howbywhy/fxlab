@@ -48,9 +48,9 @@ input,select,textarea,button,.val,#tc{font-variant-numeric:tabular-nums}
 #top .poster-only{display:none}
 body.mode-poster #top .poster-only{display:flex}
 body.mode-poster #top .motion-only{display:none}
-body.mode-poster #rail,body.mode-poster #panel,body.mode-poster #stagebar,body.mode-poster #stageWrap,body.mode-poster #time{visibility:hidden}
+body.mode-poster #panel,body.mode-poster #stagebar,body.mode-poster #stageWrap,body.mode-poster #time{visibility:hidden}
 .player .modeseg{display:none}
-#poster{display:none;grid-area:2/1/5/4;grid-template-columns:240px 44px minmax(0,1fr) 292px;grid-template-rows:40px minmax(0,1fr);grid-template-areas:"pl tools bar pr" "pl tools stage pr";min-height:0;background:var(--ground);z-index:5}
+#poster{display:none;grid-area:2/2/5/4;grid-template-columns:240px 44px minmax(0,1fr) 292px;grid-template-rows:40px minmax(0,1fr);grid-template-areas:"pl tools bar pr" "pl tools stage pr";min-height:0;background:var(--ground);z-index:5}
 body.mode-poster #poster{display:grid}
 #pLeft{grid-area:pl;background:var(--panel);border-right:1px solid var(--rule);display:flex;flex-direction:column;min-height:0}
 .padd{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px;border-bottom:1px solid var(--rule)}
@@ -70,7 +70,8 @@ body.mode-poster #poster{display:grid}
 .plock{color:var(--faint);opacity:0}
 .player-row:hover .plock,.plock.on,.plock:focus-visible{opacity:1}
 .plock.on{color:var(--lamp)}
-#pBar{grid-area:bar;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--rule);background:var(--panel);min-width:0;overflow:hidden}
+#pBar{grid-area:bar;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--rule);background:var(--panel);min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#pSize{max-width:150px}
 #pBar input[type=number]{width:62px}
 #pBar>*,.pbarg>*{flex:none}
 #pBar .push{margin-left:auto}
@@ -540,6 +541,7 @@ button.add-mod{height:30px;font-size:12px}
 .prm>label.scrub{cursor:ew-resize;user-select:none;touch-action:none}
 .prm>label.mod::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--faint);margin-left:6px;vertical-align:1px}
 .rail-btn[hidden]{display:none}
+.rail-sep{height:1px;margin:6px 8px;background:var(--rule);flex:none}
 .prm.wide.has-pin{grid-template-columns:104px 1fr 24px}
 .prm .pin{width:24px;height:24px;padding:0;border-radius:4px;color:var(--faint);background:transparent;border:1px solid transparent;display:grid;place-items:center;opacity:0}
 .prm:hover .pin,.prm .pin:focus-visible,.prm.pinned .pin{opacity:1}
@@ -577,7 +579,6 @@ button.add-mod{height:30px;font-size:12px}
 <div id="app">
   <header id="top">
     <div class="brand">fxlab <span id="projTitle" class="proj motion-only">Untitled</span></div>
-    <div class="modeseg" role="group" aria-label="Mode"><button id="modeMotion" type="button" class="on" aria-pressed="true" title="Motion: sources, combine, finish, export video">Motion</button><button id="modePoster" type="button" aria-pressed="false" title="Poster: lay out images, text and shapes as a still">Poster</button></div>
     <div class="tgroup motion-only">
       <button id="btnUndo" class="ghost" disabled>Undo</button>
       <button id="btnRedo" class="ghost" disabled>Redo</button>
@@ -620,10 +621,10 @@ button.add-mod{height:30px;font-size:12px}
       <button id="pUndo" class="ghost" disabled title="Undo (⌘Z)">Undo</button>
       <button id="pRedo" class="ghost" disabled title="Redo (⇧⌘Z)">Redo</button>
       <div class="sep"></div>
-      <button id="pNew" class="ghost" title="Start an empty poster">New</button>
+      <button id="pNew" class="ghost" title="Start an empty collage">New</button>
       <button id="pOpen" class="ghost" title="Open a .fxposter.json file">Open…</button>
       <button id="pSave" class="ghost" title="Save a .fxposter.json file with its images">Save</button>
-      <button id="pExport" class="primary" title="Export the poster as an image">Export image</button>
+      <button id="pExport" class="primary" title="Export the collage as an image">Export image</button>
     </div>
     <div class="tgroup push motion-only">
       <button id="btnOpen" class="ghost">Open…</button>
@@ -633,7 +634,7 @@ button.add-mod{height:30px;font-size:12px}
     </div>
   </header>
 
-  <nav id="rail" role="tablist" aria-label="Workspaces" aria-orientation="vertical"><button id="tabControls" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsControls" data-ws="controls" title="Controls" hidden><span class="k">1</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 8h15M4.5 16h15"/><circle cx="9" cy="8" r="2.4" fill="currentColor" fill-opacity=".25"/><circle cx="15" cy="16" r="2.4" fill="currentColor" fill-opacity=".25"/></svg><span class="t">Controls</span><span class="badge" id="badgeControls" hidden></span></button><button id="tabImages" class="rail-btn on" role="tab" aria-selected="true" aria-controls="wsImages" data-ws="images" title="Images (1)"><span class="k">1</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></svg><span class="t">Images</span><span class="badge" id="badgeImages" hidden></span></button><button id="tabCombine" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsCombine" data-ws="combine" title="Combine (2)"><span class="k">2</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="2"/><rect x="9.5" y="9.5" width="11" height="11" rx="2"/></svg><span class="t">Combine</span><span class="badge" id="badgeCombine" hidden></span></button><button id="tabFinish" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsFinish" data-ws="finish" title="Finish (3)"><span class="k">3</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span class="t">Finish</span><span class="badge" id="badgeFinish" hidden></span></button><button id="tabData" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsData" data-ws="data" title="Data (4)"><span class="k">4</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><rect x="5" y="11" width="3" height="8.5" rx=".6"/><rect x="10.5" y="5" width="3" height="14.5" rx=".6"/><rect x="16" y="8.5" width="3" height="11" rx=".6"/></svg><span class="t">Data</span><span class="badge" id="badgeData" hidden></span></button><button id="tabColour" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsColour" data-ws="colour" title="Colour (5)"><span class="k">5</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor" stroke="none" opacity=".35"/></svg><span class="t">Colour</span><span class="badge" id="badgeColour" hidden></span></button><button id="tabLanguage" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsLanguage" data-ws="language" title="Language"><span class="k">6</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="7" r="2.2"/><circle cx="7" cy="17" r="2.2"/><circle cx="17" cy="17" r="2.2"/><path d="M9.2 7h5.6M7 9.2v5.6M17 9.2v5.6M9.2 17h5.6"/></svg><span class="t">Language</span><span class="badge" id="badgeLanguage" hidden></span></button><button id="tabExport" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsExport" data-ws="export" title="Export (6)"><span class="k">6</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 16.5v2a1.5 1.5 0 001.5 1.5h12a1.5 1.5 0 001.5-1.5v-2"/></svg><span class="t">Export</span><span class="badge" id="badgeExport" hidden></span></button></nav>
+  <nav id="rail" role="tablist" aria-label="Workspaces" aria-orientation="vertical"><button id="tabControls" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsControls" data-ws="controls" title="Controls" hidden><span class="k">1</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 8h15M4.5 16h15"/><circle cx="9" cy="8" r="2.4" fill="currentColor" fill-opacity=".25"/><circle cx="15" cy="16" r="2.4" fill="currentColor" fill-opacity=".25"/></svg><span class="t">Controls</span><span class="badge" id="badgeControls" hidden></span></button><button id="tabImages" class="rail-btn on" role="tab" aria-selected="true" aria-controls="wsImages" data-ws="images" title="Images (1)"><span class="k">1</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></svg><span class="t">Images</span><span class="badge" id="badgeImages" hidden></span></button><button id="tabCombine" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsCombine" data-ws="combine" title="Combine (2)"><span class="k">2</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="11" height="11" rx="2"/><rect x="9.5" y="9.5" width="11" height="11" rx="2"/></svg><span class="t">Combine</span><span class="badge" id="badgeCombine" hidden></span></button><button id="tabFinish" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsFinish" data-ws="finish" title="Finish (3)"><span class="k">3</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span class="t">Finish</span><span class="badge" id="badgeFinish" hidden></span></button><button id="tabCollage" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsCollage" data-ws="collage" title="Collage (4): cut, layer and compose stills"><span class="k">4</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5l9-2 1.6 7.5-9 2z"/><path d="M10 12.5l8.5-1.5 1.5 8-8.5 1.5z" fill="currentColor" fill-opacity=".25"/><path d="M6.5 16.5l2.5 3"/></svg><span class="t">Collage</span><span class="badge" id="badgeCollage" hidden></span></button><button id="tabLanguage" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsLanguage" data-ws="language" title="Language"><span class="k">6</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="7" r="2.2"/><circle cx="7" cy="17" r="2.2"/><circle cx="17" cy="17" r="2.2"/><path d="M9.2 7h5.6M7 9.2v5.6M17 9.2v5.6M9.2 17h5.6"/></svg><span class="t">Language</span><span class="badge" id="badgeLanguage" hidden></span></button><button id="tabExport" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsExport" data-ws="export" title="Export (6)"><span class="k">6</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 16.5v2a1.5 1.5 0 001.5 1.5h12a1.5 1.5 0 001.5-1.5v-2"/></svg><span class="t">Export</span><span class="badge" id="badgeExport" hidden></span></button><div class="rail-sep" role="presentation"></div><button id="tabData" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsData" data-ws="data" title="Data (4)"><span class="k">4</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><rect x="5" y="11" width="3" height="8.5" rx=".6"/><rect x="10.5" y="5" width="3" height="14.5" rx=".6"/><rect x="16" y="8.5" width="3" height="11" rx=".6"/></svg><span class="t">Data</span><span class="badge" id="badgeData" hidden></span></button><button id="tabColour" class="rail-btn" role="tab" aria-selected="false" aria-controls="wsColour" data-ws="colour" title="Colour (5)"><span class="k">5</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor" stroke="none" opacity=".35"/></svg><span class="t">Colour</span><span class="badge" id="badgeColour" hidden></span></button></nav>
 
   <aside id="panel">
     <section class="ws on" id="wsImages" role="tabpanel" aria-labelledby="tabImages">
@@ -704,6 +705,8 @@ button.add-mod{height:30px;font-size:12px}
       <div class="ws-b" id="languageBody"></div>
     </section>
 
+    <section class="ws" id="wsCollage" role="tabpanel" aria-labelledby="tabCollage"></section>
+
     <section class="ws" id="wsExport" role="tabpanel" aria-labelledby="tabExport">
       <header class="ws-h"><h2>Export</h2><p class="lede">Stills, video and print from the same frame. Exports always render at full size.</p></header>
       <div class="ws-b" id="exportBody">
@@ -757,22 +760,22 @@ button.add-mod{height:30px;font-size:12px}
   </main>
 
 
-  <section id="poster" aria-label="Poster">
+  <section id="poster" aria-label="Collage">
     <aside id="pLeft">
-      <header class="ws-h"><h2>Poster</h2><p class="lede">Lay out pictures, text and shapes as one still. Drop images on the canvas or paste them.</p></header>
+      <header class="ws-h"><h2>Collage</h2><p class="lede">Lay out pictures, text and shapes as one still. Drop images on the canvas or paste them.</p></header>
       <div class="padd">
         <button id="pAddImage" type="button">Image…</button>
         <button id="pAddText" type="button">Text</button>
         <button id="pAddRect" type="button" title="Add a rectangle">Rectangle</button>
         <button id="pAddEllipse" type="button" title="Add an ellipse">Ellipse</button>
         <button id="pAddMotion" type="button" title="Add the current Motion frame as an image layer">Motion frame</button>
-        <button id="pAddMarks" type="button" title="A clear layer the size of the poster to draw on">Marks layer</button>
-        <button id="pStamp" type="button" title="The whole poster as one picture on top, to cut or apply effects to">Layer from visible</button>
+        <button id="pAddMarks" type="button" title="A clear layer the size of the collage to draw on">Marks layer</button>
+        <button id="pStamp" type="button" title="The whole collage as one picture on top, to cut or apply effects to">Layer from visible</button>
       </div>
       <h3 class="plh">Layers</h3>
       <div id="pLayers" role="listbox" aria-label="Layers, top first"></div>
     </aside>
-    <nav id="pTools" aria-label="Poster tools"><button type="button" data-tool="move" class="on" aria-pressed="true" title="Move, scale and rotate (V)" aria-label="Move tool"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5l13 7-5.6 1.4L10 17.5z"/></svg></button><button type="button" data-tool="erase" aria-pressed="false" title="Erase brush: cut parts of a picture away (E)" aria-label="Erase brush"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5-8.5 8.5h-5l-2.5-2.5z"/><path d="M9.5 9.5l5 5"/><path d="M11 18h8.5"/></svg></button><button type="button" data-tool="restore" aria-pressed="false" title="Restore brush: paint cut-away parts back (R)" aria-label="Restore brush"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M5 4v4h4"/></svg></button><button type="button" data-tool="paint" aria-pressed="false" title="Mark-making brushes on a marks layer (B)" aria-label="Paint brush"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.5 3.5l2 2-9 9-3-3z"/><path d="M8.5 11.5c-3 0-4 2-4 4.5 0 1.5-1 2.5-1.5 2.5 2 1.5 7 1.5 8.5-1.5.8-1.7 0-3-.5-3.5"/></svg></button></nav>
+    <nav id="pTools" aria-label="Collage tools"><button type="button" data-tool="move" class="on" aria-pressed="true" title="Move, scale and rotate (V)" aria-label="Move tool"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5l13 7-5.6 1.4L10 17.5z"/></svg></button><button type="button" data-tool="erase" aria-pressed="false" title="Erase brush: cut parts of a picture away (E)" aria-label="Erase brush"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5-8.5 8.5h-5l-2.5-2.5z"/><path d="M9.5 9.5l5 5"/><path d="M11 18h8.5"/></svg></button><button type="button" data-tool="restore" aria-pressed="false" title="Restore brush: paint cut-away parts back (R)" aria-label="Restore brush"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M5 4v4h4"/></svg></button><button type="button" data-tool="paint" aria-pressed="false" title="Mark-making brushes on a marks layer (B)" aria-label="Paint brush"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.5 3.5l2 2-9 9-3-3z"/><path d="M8.5 11.5c-3 0-4 2-4 4.5 0 1.5-1 2.5-1.5 2.5 2 1.5 7 1.5 8.5-1.5.8-1.7 0-3-.5-3.5"/></svg></button></nav>
     <div id="pBar">
       <div id="pBarCanvas" class="pbarg">
       <select id="pSize" title="Canvas size" aria-label="Canvas size"></select>
@@ -788,7 +791,7 @@ button.add-mod{height:30px;font-size:12px}
         <span id="pBHardW" class="pbarg"><label class="dim" for="pBHard">Hardness</label><input id="pBHard" type="range" min="0" max="100" step="1" aria-label="Brush hardness"></span>
         <label class="dim" for="pBOpac">Strength</label><input id="pBOpac" type="range" min="1" max="100" step="1" aria-label="Brush strength">
         <input id="pBColor" class="ponly" type="color" title="Brush colour" aria-label="Brush colour">
-        <button id="pBPick" class="ghost ponly" type="button" title="Pick a colour from the poster (I, or Alt-click)">Pick</button>
+        <button id="pBPick" class="ghost ponly" type="button" title="Pick a colour from the collage (I, or Alt-click)">Pick</button>
       </div>
       <div class="tgroup push">
         <span id="pZoom" class="dim pzoom" title="Zoom: ⌘ or Ctrl and scroll, or + and −">100%</span>
@@ -797,7 +800,7 @@ button.add-mod{height:30px;font-size:12px}
       </div>
     </div>
     <main id="pStageWrap">
-      <canvas id="pStage" tabindex="0" aria-label="Poster canvas. Click a layer to select it; arrows nudge it."></canvas>
+      <canvas id="pStage" tabindex="0" aria-label="Collage canvas. Click a layer to select it; arrows nudge it."></canvas>
       <div id="pEmpty"><p>Drop images here, paste one, or start with</p><div class="pacts"><button id="pEmptyAdd" type="button" class="primary">Add an image…</button><button id="pEmptyMotion" type="button">The Motion frame</button></div></div>
     </main>
     <aside id="pRight" aria-label="Layer properties"><div id="pProps"></div></aside>

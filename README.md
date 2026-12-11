@@ -56,10 +56,11 @@ computer does not transfer them. Save a project (`.fxlab.json`) and a kit
 
 ## How it works
 
-The screen is one tab per task: **Images**, **Combine**, **Finish**, **Data**,
-**Colour**, **Language**, **Export**. The stage, timeline and Undo stay put; the panel changes.
+The screen is one rail, one tab per task: **Images**, **Combine**, **Finish**, **Collage**,
+**Language**, **Export**, then **Data** and **Colour**. The stage, timeline and Undo stay put;
+the panel changes.
 
-Keys 1–7 switch tabs and ⌘K or `/` opens the picker. `[` and `]` swap the layer you last
+Keys 1–8 switch tabs and ⌘K or `/` opens the picker. `[` and `]` swap the layer you last
 touched for the previous or next module, in picker order, so you can audition looks on the
 picture; Shift+`[` / `]` jumps a whole category. The tab decides what steps: Images steps
 Prepare on the open source, Combine steps the base, every other tab steps Finish (adding a
@@ -70,8 +71,8 @@ middle and eight nearby options around it, made by swapping the layer you last t
 Randomise, or by varying the language's pinned controls. Press one to take it and the sheet
 re-forms around it; Keep holds an option in Saved looks while you go on looking.
 
-**Poster** (switch at the top left) is a separate, lightweight layout tool for
-stills and collage: drop or paste images, add text and shapes, then move, scale,
+**Collage** (the fourth tab) is a lightweight layout tool for
+stills and collage, on the same rail as everything else: drop or paste images, add text and shapes, then move, scale,
 rotate, blend and adjust each layer. Pictures can be cut out (erase and restore
 brushes, colour key, crop), given torn, scissor or deckle edges with a paper rim,
 a sticker outline, clipped inside another layer, and take any FX Lab treatment or

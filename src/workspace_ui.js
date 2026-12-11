@@ -3,13 +3,20 @@
    them changes. The module picker is a drawer over the panel, opened by the
    Add buttons or by search (⌘K), never a hidden mode.
 ------------------------------------------------ */
-const WORKSPACES = ['images', 'combine', 'finish', 'data', 'colour', 'language', 'export'];
+/* the order the work goes: make (images, combine, finish, collage), find and keep (language),
+   send (export); data and colour drive everything, so they sit below a rule */
+const WORKSPACES = ['images', 'combine', 'finish', 'collage', 'language', 'export', 'data', 'colour'];
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 function showWorkspace(id, keepPicker){
   if (!WORKSPACES.includes(id)) return;
   if (!keepPicker && App.libTarget) setLibTarget(null);
   App.ws = id;
+  /* Collage is the still-image tab: it shows the collage canvas in place of the panel and stage */
+  if (typeof Poster !== 'undefined' && !App.player){
+    if (id === 'collage' && !Poster.on){ if (App.explore && App.explore.open) App.explore.toggle(false); Poster.setMode('poster'); }
+    else if (id !== 'collage' && Poster.on) Poster.setMode('motion');
+  }
   if (App.explore) App.explore.refresh();
   ['controls', ...WORKSPACES.filter(w => w !== 'controls')].forEach(w => {
     const on = w === id, tab = $('#tab' + cap1(w)), pane = $('#ws' + cap1(w));
@@ -33,6 +40,7 @@ function updateBadges(){
   set('finish', state.stack.filter(i => i.on !== false).length);
   const linked = Data.boundCount([state.base, ...state.stack, ...state.sources.A.process, ...state.sources.B.process]);
   set('data', linked, !!Data.table);
+  set('collage', typeof Poster !== 'undefined' && Poster.P ? Poster.P.doc.layers.length : 0);
 }
 
 function renderExport(){
@@ -125,5 +133,5 @@ function initWorkspaces(){
   cmp.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); hold(true); } });
   cmp.addEventListener('keyup', () => hold(false));
   WORKSPACES.forEach((w, i) => { const k = $('#tab' + cap1(w) + ' .k'); if (k) k.textContent = String(i + 1); });
-  if (!App.player) showWorkspace('images');
+  if (!App.player) showWorkspace(App.mode === 'poster' ? 'collage' : 'images');
 }

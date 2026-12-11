@@ -6,7 +6,7 @@ import sys
 from playwright.sync_api import sync_playwright
 from helpers import launch, report
 
-TABS = ['images', 'combine', 'finish', 'data', 'colour', 'language', 'export']
+TABS = ['images', 'combine', 'finish', 'collage', 'language', 'export', 'data', 'colour']
 
 
 def run(viewport):

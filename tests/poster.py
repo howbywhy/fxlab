@@ -25,7 +25,7 @@ def run():
             (tmp / name).write_bytes(base64.b64decode(data)); files.append(str(tmp / name))
         motion_before = f("() => JSON.stringify(window.fxlab.projectFromState(true))")
 
-        page.click('#modePoster'); page.wait_for_timeout(300)
+        page.click('#tabCollage'); page.wait_for_timeout(300)
         vis = f("() => ({ poster:getComputedStyle(document.getElementById('poster')).display, motionPanel:getComputedStyle(document.getElementById('panel')).visibility, empty:!document.getElementById('pEmpty').hidden })")
         if vis != {'poster': 'grid', 'motionPanel': 'hidden', 'empty': True}: bad.append(f'switching to Poster: {vis}')
 
@@ -91,7 +91,7 @@ def run():
         if f("() => document.documentElement.scrollWidth") > 1280: bad.append('poster mode scrolls sideways at 1280')
 
         # back to Motion: nothing in the motion project changed, and it renders
-        page.click('#modeMotion'); page.wait_for_timeout(300)
+        page.click('#tabImages'); page.wait_for_timeout(300)
         if f("() => JSON.stringify(window.fxlab.projectFromState(true))") != motion_before: bad.append('Poster changed the Motion project')
         if f("() => getComputedStyle(document.getElementById('poster')).display") != 'none': bad.append('Poster still showing in Motion')
         page.keyboard.press('2')
@@ -110,7 +110,7 @@ def collage():
         f = page.evaluate
         data = f(MAKE, [640, 400, False]).split(',', 1)[1]
         (tmp / 'wide.png').write_bytes(base64.b64decode(data))
-        page.click('#modePoster'); page.wait_for_timeout(300)
+        page.click('#tabCollage'); page.wait_for_timeout(300)
         page.set_input_files('#pFile', [str(tmp / 'wide.png')]); page.wait_for_timeout(500)
         # alpha of the layer's own picture at a point given in 0-1 of its box
         alpha = """([u, v]) => { const P = window.fxlab.Poster, L = P.P.doc.layers[0], r = P.processed(L), c = document.createElement('canvas'); c.width = c.height = 1;

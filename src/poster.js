@@ -142,7 +142,7 @@ const Poster = (() => {
     const imgs = [...files].filter(f => /^image\//.test(f.type) || /\.svg$/i.test(f.name));
     const project = [...files].find(f => /\.fxposter\.json$/i.test(f.name) || (f.type === 'application/json' && !imgs.length));
     if (project && !imgs.length){ openText(await project.text()); return; }
-    if (!imgs.length){ toast('Poster takes images: PNG, JPEG, WebP, GIF or SVG.', true); return; }
+    if (!imgs.length){ toast('Collage takes images: PNG, JPEG, WebP, GIF or SVG.', true); return; }
     hist.begin();
     let i = 0;
     for (const f of imgs){
@@ -662,7 +662,7 @@ const Poster = (() => {
     for (const id of usedMedia()) media[id] = { name:P.media[id].name, data:await blobToDataURL(await blobOf(P.media[id])) };
     const out = JSON.stringify({ fxposter:1, doc:P.doc, media });
     triggerDownload(new Blob([out], { type:'application/json' }), `${slugName(posterName())}.fxposter.json`);
-    toast('Saved the poster file. It carries its images, so it opens on any computer.');
+    toast('Saved the collage file. It carries its images, so it opens on any computer.');
   }
   async function openText(text){
     let o; try { o = JSON.parse(text); } catch { toast('That file isn’t a poster file. Open a .fxposter.json saved from Poster.', true); return; }
@@ -853,7 +853,7 @@ const Poster = (() => {
   function stampVisible(){
     hist.record(() => { const M = flatten(P.doc.layers, true); M.name = 'Visible'; P.doc.layers.push(M); P.sel = M.id; touch(); });
     renderPanels();
-    toast('Added the whole poster as one picture on top. Effects and cut-outs now work on all of it.');
+    toast('Added the whole collage as one picture on top. Effects and cut-outs now work on all of it.');
   }
   /* text or a shape becomes a picture, so it can be erased, torn or given effects */
   function rasterise(){
@@ -1012,7 +1012,7 @@ const Poster = (() => {
     s.append(checkRow('Remove a colour', () => L.key.on, v => { L.key.on = v; }));
     if (L.key.on){
       const row = colourRow('Colour', () => L.key.color, v => { L.key.color = v; });
-      const pk = btn('Pick', 'Click the poster to pick the colour to remove', () => { picking = 'key'; stage.classList.add('picking'); toast('Click the colour to remove'); });
+      const pk = btn('Pick', 'Click the collage to pick the colour to remove', () => { picking = 'key'; stage.classList.add('picking'); toast('Click the colour to remove'); });
       row.querySelector('.pcol').append(pk);
       s.append(row);
       const q = el('div', 'pacts'); q.append(btn('White', 'Remove white, for scans and product shots', () => { hist.record(() => { L.key.color = '#ffffff'; touch(); }); renderProps(); }), btn('Black', 'Remove black', () => { hist.record(() => { L.key.color = '#000000'; touch(); }); renderProps(); }));
@@ -1075,6 +1075,15 @@ const Poster = (() => {
     });
     add.onchange = () => { const id = add.value; if (!id) return; hist.record(() => { (L.fx = L.fx || []).push(makeInst(id)); touch(); }); renderProps(); renderLayers(); };
     s.append(add);
+    /* the Finish found in the motion tabs is the language's surface; a collage picture can wear it */
+    const motionFx = () => state.stack.filter(i => i.on !== false && fxEligible(FX.byId[i.id]));
+    if (motionFx().length){
+      const use = btn(`Use the Finish layers (${motionFx().length})`, 'Copy the Finish layers from the Finish tab onto this picture, after its own effects', () => {
+        hist.record(() => { (L.fx = L.fx || []).push(...motionFx().map(i => { const c = makeInst(i.id); Object.assign(c.params, JSON.parse(JSON.stringify(i.params))); return c; })); touch(); });
+        renderProps(); renderLayers(); toast('Added the Finish layers to this picture.');
+      });
+      const ua = el('div', 'pacts'); ua.append(use); s.append(ua);
+    }
     const rep = btn('Replace image…', 'Swap the picture, keeping position and effects', () => { replaceTarget = L.id; $('#pFile').click(); });
     const pacts = el('div', 'pacts'); pacts.append(rep); s.append(pacts);
     return s;
@@ -1088,8 +1097,8 @@ const Poster = (() => {
   }
   function renderDocProps(box){
     box.append(el('p', 'hint2 pnone', 'Nothing selected. Click a layer on the canvas or in the list. Canvas size and background are above the canvas.'));
-    const nm = el('div', 'prm wide'); nm.append(el('label', null, 'Poster name'));
-    const i = el('input'); i.type = 'text'; i.value = P.doc.name; i.placeholder = 'poster'; i.setAttribute('aria-label', 'Poster name');
+    const nm = el('div', 'prm wide'); nm.append(el('label', null, 'Collage name'));
+    const i = el('input'); i.type = 'text'; i.value = P.doc.name; i.placeholder = 'poster'; i.setAttribute('aria-label', 'Collage name');
     i.onchange = () => hist.record(() => { P.doc.name = i.value; touch(); });
     nm.append(i); box.append(nm);
     const ex = section('Export');
@@ -1129,7 +1138,6 @@ const Poster = (() => {
     if (poster && !stage) build();
     P.on = poster; App.mode = poster ? 'poster' : 'motion';
     document.body.classList.toggle('mode-poster', poster);
-    ['Motion', 'Poster'].forEach(n => { const b = $('#mode' + n), on = (n === 'Poster') === poster; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     try { localStorage.setItem('fxlab.mode', App.mode); } catch { /* private mode */ }
     if (poster){ App.wasPlaying = App.playing; App.playing = false; requestAnimationFrame(() => { resizeStage(); renderAll(); }); }
     else { if (App.wasPlaying) App.playing = true; if (typeof updatePlayBtn === 'function') updatePlayBtn(); markDirty(); }
@@ -1185,7 +1193,7 @@ const Poster = (() => {
     $('#pFileProject').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) openText(await f.text()); };
     $('#pExport').onclick = exportImage;
     $('#pNew').onclick = () => {
-      if (P.doc.layers.length && !confirm('Start a new poster? This one is cleared; Undo brings it back.')) return;
+      if (P.doc.layers.length && !confirm('Start a new collage? This one is cleared; Undo brings it back.')) return;
       hist.record(() => { P.doc = { ...P.doc, layers:[], name:'' }; P.sel = null; touch(); }); bakes.clear(); renderAll();
     };
     document.querySelectorAll('#pTools button[data-tool]').forEach(b => { b.onclick = () => setTool(b.dataset.tool); });
@@ -1220,6 +1228,7 @@ const Poster = (() => {
     if (mod && e.code === 'KeyZ' && !typing){ e.preventDefault(); if (e.shiftKey) hist.redo(); else hist.undo(); return true; }
     if (e.ctrlKey && e.code === 'KeyY' && !typing){ e.preventDefault(); hist.redo(); return true; }
     if (typing) return true;
+    if (!mod && !e.altKey && /^Digit[1-8]$/.test(e.code)){ const w = WORKSPACES[+e.code.slice(5) - 1]; if (w){ e.preventDefault(); showWorkspace(w); } return true; }
     if (e.code === 'Space' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); spaceHeld = true; return true; }
     const L = cur();
     if (!mod && !e.altKey){
@@ -1256,8 +1265,6 @@ const Poster = (() => {
 
   function init(){
     if (App.player) return;
-    $('#modeMotion').onclick = () => setMode('motion');
-    $('#modePoster').onclick = () => setMode('poster');
     document.addEventListener('keyup', e => { if (e.code === 'Space') spaceHeld = false; });
     document.addEventListener('paste', onPaste);
     window.addEventListener('pointerup', () => { if (P.on) hist.end(); });

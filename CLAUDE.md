@@ -43,9 +43,11 @@ thing anyone sees is an image being directed, not an effect stack.
 
 ## Working on the UI
 
-One tab per task, in the order the work goes: **Images** (sources and Prepare),
-**Combine**, **Finish**, **Data**, **Colour**, **Language**, **Export**. The stage,
-timeline and Undo are constant; only the panel beside them changes. Keys 1–7 switch tabs,
+One rail, one tab per task, in the order the work goes: **Images** (sources and Prepare),
+**Combine**, **Finish**, **Collage**, **Language**, **Export**, then below a rule **Data** and
+**Colour**, which drive everything (`WORKSPACES` in `src/workspace_ui.js`). There is no
+Motion/Poster switch any more (Mark, Dec 2026: "feel like one tool"). The stage, timeline and
+Undo are constant for the motion tabs; only the panel beside them changes. Keys 1–8 switch tabs,
 ⌘K or `/` opens the module picker for everything, and `[` / `]` step the last-touched layer
 through the modules (Shift jumps a category; `stepModule` in `src/app.js`).
 
@@ -76,10 +78,14 @@ them. Options are built by mutating the live state and putting every list back b
 (`Explore.sample`), then rendered at tile size like the Language board. Drawing the sheet must
 never change the work: `tests/explore.py` checks that. Esc or Done closes it; `R` gives a fresh sheet.
 
-### Poster mode
+### Collage (Poster internally)
 
-The top bar switches between **Motion** (everything above) and **Poster**, a small
-layout tool for stills: image, text and shape layers you move, scale and rotate on
+The **Collage** tab shows the collage canvas in place of the panel and stage (internally
+still `Poster`, `App.mode === 'poster'`; `showWorkspace('collage')` calls `Poster.setMode`). The
+top bar shows its own Undo, New, Open, Save and Export image while it is open. Number keys
+switch tabs from inside it. An image layer's Effects can take a copy of the Finish layers
+("Use the Finish layers"), so a collage can wear the language found in the motion tabs. It is a
+small layout tool for stills: image, text and shape layers you move, scale and rotate on
 the canvas, with opacity, Canvas 2D blend modes, adjustments (CSS filters) and a drop
 shadow. It lives in `src/poster.js` and has its own document, undo, save file
 (`.fxposter.json`, images embedded) and autosave (IndexedDB meta key `poster`). It

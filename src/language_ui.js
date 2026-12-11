@@ -114,36 +114,97 @@ async function importTokens(file){
   } catch (e){ toast(e instanceof SyntaxError ? 'That file isn’t valid JSON.' : (e.message || String(e)), true, 7000); }
 }
 
+/* The language as it stands, with image A swapped for each picture in the image library.
+   A language only holds if it works across material, so the board shows that too. */
+async function renderOnImages(ids, w, h){
+  const meta = { W:state.W, H:state.H, t:App.t, playing:App.playing, exporting:App.exporting };
+  const a = Engine.media.A, keepA = { el:a.el, w:a.w, h:a.h, video:a.video }, out = [];
+  App.exporting = true; App.playing = false;
+  try {
+    Object.assign(state, { W:w, H:h }); Engine.setSize(w, h, 1);
+    for (const id of ids){
+      const c = Assets.sourceImage(id); if (!c) continue;
+      if (!c.vecId && c.fxAlpha === undefined) c.fxAlpha = App.hasAlpha(c);
+      Engine.setMedia('A', c, c.width, c.height, false);
+      resetAllFeedback(); if (hasFeedback()) await preroll(stillTime(), .5);
+      renderAt(stillTime());
+      const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(Engine.canvas, 0, 0, w, h);
+      out.push({ pic:t, name:(Assets.get(id) || {}).name || '' });
+    }
+  } finally {
+    Engine.setMedia('A', keepA.el, keepA.w, keepA.h, keepA.video);
+    Object.assign(state, { W:meta.W, H:meta.H }); App.exporting = meta.exporting; App.playing = meta.playing; App.t = meta.t;
+    applySize(); resetAllFeedback(); markDirty();
+  }
+  return out;
+}
+
+/* the constants in words, in the order the frame is built */
+function constantLines(){
+  const name = i => (FX.byId[i.id] || {}).name || i.id, on = l => (l || []).filter(i => i.on !== false);
+  const lines = [];
+  ['A', 'B'].forEach(k => { const l = on(state.sources[k].process); if (l.length) lines.push(`Prepare ${k}: ${l.map(name).join(' → ')}`); });
+  lines.push(`Combine: ${name(state.base)}`);
+  const fin = on(state.stack); lines.push(`Finish: ${fin.length ? fin.map(name).join(' → ') : 'nothing'}`);
+  const cw = Identity.colourway();
+  lines.push(`Motion: ${state.duration}s, ${Identity.EASES[Identity.ease ? (Assets.identity.motion.ease | 0) : 0]}${cw.name ? ` · colourway ${cw.name}` : ''}`);
+  return lines;
+}
+
 async function exportBoard(){
   const meta = Language.meta(), ex = Language.exposed();
   if (!ex.length){ toast('Pin at least one control first, so the board has something to vary.', true); return; }
   busy(true, 'Making the board', 'Rendering variations…');
   try {
-    const TW = 360, TH = Math.round(360 * state.H / state.W), cols = 4, rows = 2, gap = 24, pad = 40;
-    const tiles = await renderVariations(meta.seed, cols * rows, TW, TH, .8);
-    const W = pad * 2 + cols * TW + (cols - 1) * gap, head = 190, foot = 60 + Math.ceil(ex.length / 3) * 22;
-    const H = head + rows * (TH + 34) + (rows - 1) * gap + foot;
+    const TW = 360, TH = Math.round(360 * state.H / state.W), cols = 4, gap = 24, pad = 48;
+    const tiles = await renderVariations(meta.seed, cols * 2, TW, TH, .8);
+    const lib = Assets.images().filter(a => !(state.sources.A.asset && a.id === state.sources.A.asset)).slice(0, cols * 2);
+    if (lib.length) busy(true, 'Making the board', 'Rendering your images…');
+    const onImgs = lib.length ? await renderOnImages(lib.map(a => a.id), TW, TH) : [];
+    const W = pad * 2 + cols * TW + (cols - 1) * gap;
+    const lines = constantLines(), sec = 44, row = TH + 34 + gap;
+    const imgRows = Math.ceil(onImgs.length / cols);
+    const H = 200 + sec + 2 * row + (imgRows ? sec + imgRows * row : 0) + sec + lines.length * 22 + 24 + sec + Math.ceil(ex.length / 2) * 22 + 70;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const cw = Identity.colourway(); x.fillStyle = cw.ground; x.fillRect(0, 0, W, H);
     const ink = Identity.contrast(cw.ink, cw.ground) >= 4 ? cw.ink : Identity.readable(cw.ground), sans = Util.fonts[0], mono = Util.fonts[2];
     x.fillStyle = ink; x.textBaseline = 'alphabetic';
-    x.font = `600 40px ${sans}`; x.fillText(meta.name || 'Untitled language', pad, pad + 34);
-    x.globalAlpha = .7; x.font = `400 17px ${sans}`;
-    const words = (meta.rule || 'A language: what stays fixed, and what may vary.').split(/\s+/); let line = '', yy = pad + 68;
-    words.forEach(wd => { const t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > W - pad * 2 && line){ x.fillText(line, pad, yy); yy += 24; line = wd; } else line = t; }); x.fillText(line, pad, yy);
+    x.font = `600 44px ${sans}`; x.fillText(meta.name || 'Untitled language', pad, pad + 38);
+    x.globalAlpha = .75; x.font = `400 18px ${sans}`;
+    const words = (meta.rule || 'A language: what stays fixed, and what may vary.').split(/\s+/); let line = '', yy = pad + 76;
+    words.forEach(wd => { const t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > W - pad * 2 && line){ x.fillText(line, pad, yy); yy += 25; line = wd; } else line = t; }); x.fillText(line, pad, yy);
     x.globalAlpha = 1;
-    const pal = Assets.palette.length ? Assets.palette.map(p => p.hex).slice(0, 12) : [cw.ground, cw.ink, cw.accent, cw.accent2];
-    pal.forEach((h, i) => { x.fillStyle = h; x.fillRect(pad + i * 34, head - 40, 26, 26); x.strokeStyle = 'rgba(255,255,255,.18)'; x.strokeRect(pad + i * 34 + .5, head - 40 + .5, 25, 25); });
-    tiles.forEach((t, k) => {
-      const cx = pad + (k % cols) * (TW + gap), cy = head + Math.floor(k / cols) * (TH + 34 + gap);
-      x.drawImage(t, cx, cy, TW, TH);
-      x.fillStyle = ink; x.globalAlpha = .6; x.font = `400 12px ${mono}`; x.fillText(k === 0 ? 'THE LANGUAGE AS IT STANDS' : `SEED ${Language.seedString(meta.seed)} · ${k}`, cx, cy + TH + 20); x.globalAlpha = 1;
+    const pal = Assets.palette.length ? Assets.palette.map(p => p.hex).slice(0, 16) : [cw.ground, cw.ink, cw.accent, cw.accent2];
+    pal.forEach((h, i) => { x.fillStyle = h; x.fillRect(pad + i * 36, 158, 28, 28); x.strokeStyle = 'rgba(127,127,127,.35)'; x.strokeRect(pad + i * 36 + .5, 158.5, 27, 27); });
+    let y = 200;
+    const heading = t => { x.fillStyle = ink; x.globalAlpha = .55; x.font = `500 13px ${mono}`; x.fillText(t.toUpperCase(), pad, y + 24); x.globalAlpha = 1; x.fillRect(pad, y + 32, W - pad * 2, 1); y += sec; };
+    const grid = (list, cap) => {
+      list.forEach((t, k) => {
+        const cx = pad + (k % cols) * (TW + gap), cy = y + Math.floor(k / cols) * row;
+        x.drawImage(t.pic || t, cx, cy, TW, TH);
+        x.fillStyle = ink; x.globalAlpha = .6; x.font = `400 12px ${mono}`; x.fillText(cap(t, k), cx, cy + TH + 20); x.globalAlpha = 1;
+      });
+      y += Math.ceil(list.length / cols) * row;
+    };
+    heading('Variations');
+    grid(tiles, (t, k) => k === 0 ? 'AS IT STANDS' : `SEED ${Language.seedString(meta.seed)} · ${k}`);
+    if (onImgs.length){ heading('On other images'); grid(onImgs, t => t.name.slice(0, 40).toUpperCase()); }
+    heading('What stays fixed');
+    x.font = `400 15px ${sans}`; x.fillStyle = ink;
+    lines.forEach(l => { y += 22; x.fillText(l, pad, y); }); y += 24;
+    heading('What may vary');
+    x.font = `400 15px ${sans}`;
+    ex.forEach((e, i) => {
+      const { lo, hi } = Language.bounds(e) || {};
+      const cx = pad + (i % 2) * ((W - pad * 2) / 2), cy = y + 22 + Math.floor(i / 2) * 22;
+      x.globalAlpha = 1; x.fillText(e.x.label || e.p.label, cx, cy);
+      x.globalAlpha = .6; x.font = `400 13px ${mono}`;
+      x.fillText(`${(FX.byId[e.inst.id] || {}).name || ''} · ${lo != null ? `${fmt(lo, e.p.step)}–${fmt(hi, e.p.step)}` : e.p.label}${e.x.lock ? ' · held still' : ''}`, cx + 220, cy);
+      x.font = `400 15px ${sans}`; x.globalAlpha = 1;
     });
-    x.font = `400 12px ${mono}`; x.fillStyle = ink; x.globalAlpha = .55;
-    ex.forEach((e, i) => { const { lo, hi } = Language.bounds(e) || {}; const cx = pad + (i % 3) * ((W - pad * 2) / 3), cy = H - foot + 34 + Math.floor(i / 3) * 22; x.fillText(`${e.x.label || e.p.label}${lo != null ? `  ${fmt(lo, e.p.step)}–${fmt(hi, e.p.step)}` : ''}`, cx, cy); });
-    x.globalAlpha = .4; x.fillText('made with fxlab', W - pad - 110, H - 22);
+    x.globalAlpha = .4; x.font = `400 12px ${mono}`; x.fillText('made with fxlab', W - pad - 110, H - 24); x.globalAlpha = 1;
     download1(await new Promise(res => c.toBlob(res, 'image/png')), `${Language.slug()}-board.png`);
-    toast('Saved the language board.');
+    toast(onImgs.length ? `Saved the language board, with ${onImgs.length} of your images.` : 'Saved the language board. Add pictures to the image library to show the language on them too.', false, 6000);
   } catch (e){ console.error(e); toast(`Couldn’t make the board: ${e.message || e}`, true, 7000); }
   busy(false);
 }
@@ -254,7 +315,7 @@ function renderLanguage(){
   const out = el('div', 'block lang-export'); out.append(el('h3', null, 'Hand it on'));
   const card = (t, d, label, fn, primary) => { const c = el('div', 'xcard'); const l = el('div'); l.append(el('b', null, t), el('p', null, d)); const b = el('button', primary ? 'primary' : '', label); b.onclick = fn; c.append(l, b); out.append(c); };
   card('Tool', 'One HTML file: this composition locked, only your pinned controls shown. Drop in an image, adjust, export.', 'Save tool', exportTool, true);
-  card('Language board', 'Variations of the language, with the palette and each control’s range, as one PNG.', 'Save board', exportBoard);
+  card('Language board', 'One PNG to share: variations, the language on the other pictures in your image library, the palette, what stays fixed and what may vary.', 'Save board', exportBoard);
   card('Link', 'A web address that carries the language and opens it as a tool. Nothing is uploaded; it lives in the address.', 'Copy link', copyLink);
   card('Recipe', 'The whole composition as JSON. Opens in fxlab.', 'Save recipe', async () => { await ensureEnvelope(); download1(new Blob([JSON.stringify(Language.recipe(), null, 2)], { type:'application/json' }), `${Language.slug()}.fxlanguage.json`); });
   card('Tokens', 'Colour and motion as W3C design tokens, for Figma, Style Dictionary and code.', 'Save tokens', () => download1(new Blob([JSON.stringify(Language.tokens(), null, 2)], { type:'application/json' }), `${Language.slug()}.tokens.json`));

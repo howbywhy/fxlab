@@ -10,6 +10,7 @@ function showWorkspace(id, keepPicker){
   if (!WORKSPACES.includes(id)) return;
   if (!keepPicker && App.libTarget) setLibTarget(null);
   App.ws = id;
+  if (App.explore) App.explore.refresh();
   ['controls', ...WORKSPACES.filter(w => w !== 'controls')].forEach(w => {
     const on = w === id, tab = $('#tab' + cap1(w)), pane = $('#ws' + cap1(w));
     tab.classList.toggle('on', on); tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
@@ -100,6 +101,7 @@ function initWorkspaces(){
   document.addEventListener('keydown', e => {
     if (App.mode === 'poster') return;
     if (e.key === 'Escape' && App.libTarget && !e.metaKey && !e.ctrlKey){ e.preventDefault(); setLibTarget(null); return; }
+    if (e.key === 'Escape' && Explore.open && !typingField(e.target)){ e.preventDefault(); Explore.toggle(false); return; }
     if (e.metaKey || e.ctrlKey || e.altKey){
       if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)){ e.preventDefault(); setLibTarget('all'); }
       return;
@@ -112,6 +114,8 @@ function initWorkspaces(){
     const n = +e.key;
     if (n >= 1 && n <= WORKSPACES.length){ e.preventDefault(); showWorkspace(WORKSPACES[n - 1]); }
     else if (e.key === '/'){ e.preventDefault(); setLibTarget('all'); }
+    else if ((e.key === 'e' || e.key === 'E') && !App.player){ e.preventDefault(); Explore.toggle(); }
+    else if ((e.key === 'r' || e.key === 'R') && Explore.open){ e.preventDefault(); Explore.draw(); }
   });
   /* hold to see the original, unprocessed A */
   const cmp = $('#btnCompare');

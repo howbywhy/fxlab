@@ -21,6 +21,26 @@ button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea,button,.val,#tc{font-variant-numeric:tabular-nums}
 #app{display:grid;height:100vh;grid-template-columns:76px 356px minmax(0,1fr);grid-template-rows:44px 40px minmax(0,1fr) 62px;grid-template-areas:"top top top" "rail panel bar" "rail panel stage" "rail panel time"}
 /* poster mode */
+/* Explore: the contact sheet over the stage */
+#explore{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:8px;padding:14px 24px 12px;background:var(--ground)}
+#explore .xh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#explore .xh .sp{flex:1}
+#explore .xsub{min-height:18px;color:var(--muted);font-size:12px}
+#explore .xg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3, var(--tw, 200px));gap:8px;justify-content:center;align-content:center}
+#explore .xc{position:relative}
+#explore .xt{display:block;width:100%;height:auto;padding:0;border:1px solid var(--rule);border-radius:4px;background:#000;overflow:hidden;cursor:pointer;position:relative}
+#explore .xt canvas{display:block;width:100%;height:auto}
+#explore .xt.here{border-color:var(--lamp);cursor:default}
+#explore .xt.stale{opacity:.45}
+#explore .xt:hover:not(.here){border-color:var(--rule2)}
+#explore .xt .cap{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;text-align:left;color:var(--ink);background:linear-gradient(transparent, rgba(0,0,0,.75));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#explore .xk{position:absolute;top:4px;right:4px;height:24px;padding:0 8px;font-size:11px;background:rgba(20,21,23,.8)}
+#explore .xc:not(:hover):not(:focus-within) .xk:not(:disabled){opacity:0}
+#explore .xshelf{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--rule);padding-top:8px;font-size:12px}
+#explore .xrow{display:flex;gap:6px;overflow-x:auto}
+#explore .xs{flex:none;width:40px;height:40px;min-width:0;padding:0;border:1px solid var(--rule);border-radius:3px;background-size:cover;background-position:center;cursor:pointer}
+#btnExplore.on{background:var(--raise);color:var(--ink);box-shadow:inset 0 0 0 1px var(--lamp-dim)}
+@media (prefers-reduced-motion: reduce){#explore *{transition:none !important}}
 .modeseg{display:flex;gap:2px;padding:2px;background:#151618;border:1px solid var(--rule);border-radius:6px}
 .modeseg button{height:24px;border:0;border-radius:4px;background:transparent;color:var(--muted);padding:0 10px}
 .modeseg button:hover{background:var(--raise);color:var(--ink)}
@@ -563,6 +583,7 @@ button.add-mod{height:30px;font-size:12px}
       <button id="btnRedo" class="ghost" disabled>Redo</button>
       <div class="sep"></div>
       <button id="btnAdd" class="ghost" title="Find any module (⌘K or /)">Find a module</button>
+      <button id="btnExplore" title="A sheet of nearby options on your images, to compare, take and keep (E)" aria-pressed="false">Explore</button>
       <div class="randwrap" id="randWrap">
         <button id="btnRandom" title="Try something different: changes the checked stages">Randomise</button>
         <button id="btnRandScope" class="ghost icon" title="What Randomise may change" aria-label="What Randomise may change" aria-expanded="false" aria-controls="randMenu">▾</button>

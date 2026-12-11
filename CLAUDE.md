@@ -65,6 +65,17 @@ through the modules (Shift jumps a category; `stepModule` in `src/app.js`).
 - Don't introduce presets, templates or "start from a look". Sample *data* is
   fine; a sample *composition* is not.
 
+### Explore (the contact sheet)
+
+**Explore** in the top bar (or `E`) lays a 3×3 sheet over the stage: the middle is the work as
+it stands, the eight around it are options made by swapping the last-touched layer for its
+neighbours (or across categories), by Randomise inside its scope, or by varying the pinned
+language controls. Pressing an option takes it (one undo step) and lays out a new sheet around
+it, so you walk; Keep sends an option to Saved looks without taking it, and the kept strip shows
+them. Options are built by mutating the live state and putting every list back by reference
+(`Explore.sample`), then rendered at tile size like the Language board. Drawing the sheet must
+never change the work: `tests/explore.py` checks that. Esc or Done closes it; `R` gives a fresh sheet.
+
 ### Poster mode
 
 The top bar switches between **Motion** (everything above) and **Poster**, a small
@@ -166,7 +177,7 @@ After Library search or `search:` metadata changes: `tests/search.py`.
 After Data changes: `tests/data.py` (add `--live` to fetch every curated public
 source from a `file://` page; it needs a network and is not part of `run_all`).
 After UI changes: `tests/workspaces.py`, and look at the tabs at 1280×800.
-After Language or tool changes: `tests/language.py`. After Poster changes: `tests/poster.py`. After transparency or engine changes: `tests/cutout.py`. After adding a module: regenerate thumbnails (see below).
+After Language or tool changes: `tests/language.py`. After Poster changes: `tests/poster.py`. After transparency or engine changes: `tests/cutout.py`. After Explore changes: `tests/explore.py`. After adding a module: regenerate thumbnails (see below).
 **Look at the output** with `tests/sheet.py` before saying it works — most bugs
 here are visual, not thrown errors. Goldens in `tests/goldens/` are regenerated
 with `tests/compositions.py --write`; look at them before committing them.

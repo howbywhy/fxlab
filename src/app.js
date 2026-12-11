@@ -79,7 +79,7 @@ function renderAt(t){
   }
   Engine.frame(state, t, globalsAt(t));
 }
-const markDirty = () => { App.dirty = true; };
+const markDirty = () => { App.dirty = true; if (App.explore) App.explore.edited(); };
 
 /* Session-only snapshot history. Not saved in projects. Media stays as refs. */
 const HIST_LIMIT = 80;
@@ -1184,6 +1184,7 @@ function initRandomiseUi(){
   $('#randFamAll').onclick = () => setAllFamilies(true);
   $('#randFamNone').onclick = () => setAllFamilies(false);
   $('#btnRandom').onclick = () => { openRandMenu(true); randomise(); };
+  $('#btnExplore').onclick = () => Explore.toggle();
   $('#btnRandScope').onclick = e => { e.stopPropagation(); openRandMenu(); };
   document.querySelectorAll('#randMenu [data-rand]').forEach(inp => {
     inp.onchange = () => {

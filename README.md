@@ -65,6 +65,11 @@ picture; Shift+`[` / `]` jumps a whole category. The tab decides what steps: Ima
 Prepare on the open source, Combine steps the base, every other tab steps Finish (adding a
 layer if Finish is empty). A run of steps undoes in one go.
 
+**Explore** (`E`) turns the stage into a 3×3 contact sheet: the work as it stands in the
+middle and eight nearby options around it, made by swapping the layer you last touched, by
+Randomise, or by varying the language's pinned controls. Press one to take it and the sheet
+re-forms around it; Keep holds an option in Saved looks while you go on looking.
+
 **Poster** (switch at the top left) is a separate, lightweight layout tool for
 stills and collage: drop or paste images, add text and shapes, then move, scale,
 rotate, blend and adjust each layer. Pictures can be cut out (erase and restore
